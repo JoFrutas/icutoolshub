@@ -1,8 +1,18 @@
+import './hub.css'
+import { lookup, target } from './tasks.js'
+const hubCopy={
+ pt:['Procurar por tarefa ou fármaco','Ex. ceftolozano, desmame, citrato, VTI','Limpar','Sem resultados. Experimente outro termo.','Uso educativo · Adultos · Revisão técnica de 18/12/2026 · Validação clínica local pendente.','Comunicar erro sem dados clínicos','Guardar apenas o idioma neste dispositivo'],
+ en:['Find a task or drug','E.g. ceftolozane, weaning, citrate, VTI','Clear','No results. Try another term.','Educational use · Adults · Technical review 18/12/2026 · Local clinical validation pending.','Report an error without clinical data','Remember only the language on this device'],
+ es:['Buscar tarea o fármaco','Ej. ceftolozano, destete, citrato, VTI','Borrar','Sin resultados. Pruebe otra palabra.','Uso educativo · Adultos · Revisión técnica 18/12/2026 · Validación clínica local pendiente.','Comunicar error sin datos clínicos','Recordar solo el idioma en este dispositivo']
+}
+function saved(){try{return localStorage.getItem('icu:language')}catch{return null}}
+const valid=lang=>['pt','en','es'].includes(lang)?lang:null
+const initial=valid(new URLSearchParams(location.search).get('lang'))||valid(saved())
 import { APPS } from "./catalog.js";
 import { useState, useEffect } from "react";
 
 // ─── Image paths (files live in /public/images/) ────────────────────────────
-const HUB_LOGO  = "/images/hub-logo.png";
+const HUB_LOGO  = "/images/hub-logo.webp";
 
 
 
@@ -27,12 +37,12 @@ const T = {
     sectionLabel: "Selecione uma aplicação",
     openApp: "Abrir aplicação →",
     apps: {
-      vent: { sub: "Decisão Ventilatória", desc: "Prescrição e ajuste de ventilação mecânica invasiva. Modos ventilatórios Servo-i, estratégias protetoras no ARDS, desmame e mecânica respiratória.", tags: ["VMI","ARDS","Desmame"] },
+      vent: { sub: "Decisão Ventilatória", desc: "Simulação educativa de ventilação invasiva no adulto. Modos ventilatórios Servo-i, estratégias protetoras no ARDS, desmame e mecânica respiratória.", tags: ["VMI","ARDS","Desmame"] },
       hemo: { sub: "Avaliação Hemodinâmica", desc: "Algoritmos de Vallet, Pinsky e Cecconi para caracterização do choque. Integração com PiCCO, pressões de enchimento e parâmetros dinâmicos.", tags: ["Choque","PiCCO","Sépsis"] },
       abg:  { sub: "Gasimetria Arterial",   desc: "Interpretação sistemática ácido-base com compensações esperadas, distúrbios mistos e correlação clínica.", tags: ["ABG","Ácido-base","Gasimetria"] },
-      dial: { sub: "Substituição Renal",    desc: "Prescrição de CVVHDF, CVVH, CVVHD, SLED e IHD. Anticoagulação com citrato (RICH 2020). Triagem emergente por indicação.", tags: ["TSFR","Citrato","KDIGO"] },
+      dial: { sub: "Substituição Renal",    desc: "Simulação educativa de CVVHDF, CVVH, CVVHD, SLED e IHD. Anticoagulação com citrato (RICH 2020). Triagem emergente por indicação.", tags: ["TSFR","Citrato","KDIGO"] },
       dose: { sub: "Doses de Fármacos em UCI", desc: "Consulta rápida e estruturada de dose habitual, prescrição, vias, ajuste renal e hepático, monitorização e notas práticas. Conteúdo clínico sujeito a validação local.", tags: ["Doses","Ajuste renal","Prescrição"] },
-      nutr: { sub: "Nutrição no Doente Crítico", desc: "Orientação nutricional baseada na ESPEN 2023, avaliação de condições para alimentação e conversão de metas validadas em volumes.", tags: ["ESPEN","Entérica","Parentérica"] },
+      nutr: { sub: "Nutrição no Doente Crítico", desc: "Orientação nutricional baseada na ESPEN 2023, avaliação de condições para alimentação e conversão de metas validadas em volumes.", tags: ["ESPEN","Entérica","Aporte em 24 h"] },
       ecorx: { sub: "Ecografia em Medicina Intensiva", desc: "Consulta rápida de ecografia crítica por órgão. Indicações, medidas de referência, alertas, Doppler transcraniano e fontes, com interface PT/EN/ES.", tags: ["POCUS","CCUS","DTC"] },
     },
   },
@@ -50,12 +60,12 @@ const T = {
     sectionLabel: "Select an application",
     openApp: "Open application →",
     apps: {
-      vent: { sub: "Ventilatory Decision",    desc: "Invasive mechanical ventilation prescription and adjustment. Servo-i modes, ARDS protective strategies, weaning and respiratory mechanics.", tags: ["IMV","ARDS","Weaning"] },
+      vent: { sub: "Ventilatory Decision",    desc: "Educational simulation of adult invasive ventilation. Servo-i modes, ARDS protective strategies, weaning and respiratory mechanics.", tags: ["IMV","ARDS","Weaning"] },
       hemo: { sub: "Haemodynamic Assessment", desc: "Vallet, Pinsky and Cecconi shock characterisation algorithms. Integration with PiCCO, filling pressures and dynamic parameters.", tags: ["Shock","PiCCO","Sepsis"] },
       abg:  { sub: "Arterial Blood Gas",      desc: "Systematic acid-base interpretation with expected compensations, mixed disorders and clinical correlation.", tags: ["ABG","Acid-base","Blood gas"] },
-      dial: { sub: "Renal Replacement",       desc: "CVVHDF, CVVH, CVVHD, SLED and IHD prescription. Citrate anticoagulation (RICH 2020). Emergent triage by indication.", tags: ["RRT","Citrate","KDIGO"] },
+      dial: { sub: "Renal Replacement",       desc: "Educational simulation of CVVHDF, CVVH, CVVHD, SLED and IHD. Citrate anticoagulation (RICH 2020). Emergent triage by indication.", tags: ["RRT","Citrate","KDIGO"] },
       dose: { sub: "Critical Care Drug Doses", desc: "Quick structured reference for usual dose, prescribing, routes, renal and hepatic adjustment, monitoring and practical notes. Clinical content requires local validation.", tags: ["Doses","Renal adjustment","Prescribing"] },
-      nutr: { sub: "Critical Care Nutrition",  desc: "ESPEN 2023 nutrition guidance, assessment of conditions for feeding and conversion of validated targets to volumes.", tags: ["ESPEN","Enteral","Parenteral"] },
+      nutr: { sub: "Critical Care Nutrition",  desc: "ESPEN 2023 nutrition guidance, assessment of conditions for feeding and conversion of validated targets to volumes.", tags: ["ESPEN","Enteral","24 h"] },
       ecorx: { sub: "Critical Care Ultrasound", desc: "Organ-based critical care ultrasound quick reference. Indications, reference measurements, red flags, transcranial Doppler and sources, with PT/EN/ES interface.", tags: ["POCUS","CCUS","TCD"] },
     },
   },
@@ -73,12 +83,12 @@ const T = {
     sectionLabel: "Seleccione una aplicación",
     openApp: "Abrir aplicación →",
     apps: {
-      vent: { sub: "Decisión Ventilatoria",   desc: "Prescripción y ajuste de ventilación mecánica invasiva. Modos Servo-i, estrategias protectoras en SDRA, destete y mecánica respiratoria.", tags: ["VMI","SDRA","Destete"] },
+      vent: { sub: "Decisión Ventilatoria",   desc: "Simulación educativa de ventilación invasiva en adultos. Modos Servo-i, estrategias protectoras en SDRA, destete y mecánica respiratoria.", tags: ["VMI","SDRA","Destete"] },
       hemo: { sub: "Evaluación Hemodinámica", desc: "Algoritmos de Vallet, Pinsky y Cecconi para caracterización del shock. Integración con PiCCO, presiones de llenado y parámetros dinámicos.", tags: ["Shock","PiCCO","Sepsis"] },
       abg:  { sub: "Gasometría Arterial",     desc: "Interpretación ácido-base sistemática con compensaciones esperadas, trastornos mixtos y correlación clínica.", tags: ["ABG","Ácido-base","Gasometría"] },
-      dial: { sub: "Sustitución Renal",       desc: "Prescripción de CVVHDF, CVVH, CVVHD, SLED e IHD. Anticoagulación con citrato (RICH 2020). Triaje emergente por indicación.", tags: ["TSR","Citrato","KDIGO"] },
+      dial: { sub: "Sustitución Renal",       desc: "Simulación educativa de CVVHDF, CVVH, CVVHD, SLED e IHD. Anticoagulación con citrato (RICH 2020). Triaje emergente por indicación.", tags: ["TSR","Citrato","KDIGO"] },
       dose: { sub: "Dosis de Fármacos en UCI", desc: "Consulta rápida y estructurada de dosis habitual, prescripción, vías, ajuste renal y hepático, monitorización y notas prácticas. El contenido clínico requiere validación local.", tags: ["Dosis","Ajuste renal","Prescripción"] },
-      nutr: { sub: "Nutrición en el Paciente Crítico", desc: "Orientación nutricional basada en ESPEN 2023, evaluación de condiciones para alimentar y conversión de objetivos validados en volúmenes.", tags: ["ESPEN","Enteral","Parenteral"] },
+      nutr: { sub: "Nutrición en el Paciente Crítico", desc: "Orientación nutricional basada en ESPEN 2023, evaluación de condiciones para alimentar y conversión de objetivos validados en volúmenes.", tags: ["ESPEN","Enteral","24 h"] },
       ecorx: { sub: "Ecografía en Medicina Intensiva", desc: "Consulta rápida de ecografía crítica por órgano. Indicaciones, mediciones de referencia, alertas, Doppler transcraneal y fuentes, con interfaz PT/EN/ES.", tags: ["POCUS","CCUS","DTC"] },
     },
   },
@@ -95,7 +105,7 @@ const C = {
   borderMd:  "#BCCCDC",
   dark:      "#102A43",
   mid:       "#486581",
-  muted:     "#829AB1",
+  muted:     "#486581",
   teal:      "#155E75",
   tealLight: "#E0F2F1",
 };
@@ -237,8 +247,17 @@ function ShareButton({ lang }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export default function ICUToolsHub() {
-  const [screen, setScreen]   = useState("lang");
-  const [lang, setLang]       = useState(null);
+  const [screen, setScreen]   = useState(initial?"consent":"lang");
+  const [lang, setLang] = useState(initial);
+  const [query, setQuery] = useState('')
+  const [remember, setRemember] = useState(()=>!!valid(saved()))
+  const h=hubCopy[lang || 'pt']
+  useEffect(()=>{
+    try{
+      if(remember && lang) localStorage.setItem('icu:language',lang)
+      else if(!remember) localStorage.removeItem('icu:language')
+    }catch{ /* Storage may be disabled. */ }
+  },[lang,remember])
   const [hovered, setHovered] = useState(null);
 
   useEffect(()=>{document.documentElement.lang=lang || "pt";},[lang]);
@@ -328,14 +347,23 @@ export default function ICUToolsHub() {
       </header>
 
       {/* Cards */}
-      <main style={{ flex:1, padding:"2rem", maxWidth:980, margin:"0 auto", width:"100%" }}>
-        <p style={{ fontSize:"0.72rem", color:C.muted, letterSpacing:"0.22em", textTransform:"uppercase", marginBottom:"1.5rem" }}>{t.sectionLabel}</p>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap:"1rem" }}>
+      <main className="hub-body" style={{ flex:1, padding:"2rem", maxWidth:980, margin:"0 auto", width:"100%" }}>
+        <div className="hub-search" role="search">
+          <label htmlFor="task-search">{h[0]}</label>
+          <input id="task-search" type="search" autoComplete="off" placeholder={h[1]} value={query} onChange={e=>setQuery(e.target.value)}/>
+          <button type="button" onClick={()=>setQuery('')}>{h[2]}</button>
+        </div>
+        <div className="hub-meta"><label><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/> {h[6]}</label>
+        <p>{h[4]} <a href="https://github.com/JoFrutas/icutoolshub/issues/new" target="_blank" rel="noreferrer">{h[5]}</a></p></div>
+        <p role="status" style={{marginBottom:14,fontWeight:700,color:C.mid}}>{APPS.some(a=>lookup(a,t.apps[a.key],lang,query))?t.sectionLabel:h[3]}</p>
+        <div className="hub-links">
           {APPS.map(app => {
-            const at  = t.apps[app.key];
+            const at = t.apps[app.key]
+            const routes=lookup(app,at,lang,query)
+            if(!routes) return null
             const isH = hovered === app.key;
             return (
-              <a key={app.key} href={app.url} target="_blank" rel="noreferrer"
+              <article key={app.key}><a href={target(app,lang)} target="_blank" rel="noreferrer"
                 style={{ textDecoration:"none", display:"block" }}
                 onMouseEnter={() => setHovered(app.key)}
                 onMouseLeave={() => setHovered(null)}
@@ -384,6 +412,8 @@ export default function ICUToolsHub() {
                   </div>
                 </div>
               </a>
+              {routes.length>0&&<div className="hub-shortcuts">{routes.map(r=><a key={r.href} className="hub-route" href={r.href} target="_blank" rel="noreferrer">{r.name}</a>)}</div>}
+              </article>
             );
           })}
         </div>
